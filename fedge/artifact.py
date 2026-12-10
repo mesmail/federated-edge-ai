@@ -88,7 +88,7 @@ def train_artifact(config_path: str, seed: int, client: int, out: str) -> ModelA
     art = ModelArtifact(res.weights, c.mean, c.std, thr, data.window)
     art.save(out)
     # Calibration/test windows for TFLite quantisation and parity checks (synthetic, small).
-    np.savez(Path(out) / "calibration.npz", val=c.val.X[:500], test=c.test.X, test_y=c.test.y)
+    np.savez(Path(out) / "calibration.npz", val=c.val.X, test=c.test.X, test_y=c.test.y)
     return art
 
 
