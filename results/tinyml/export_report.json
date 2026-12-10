@@ -1,0 +1,54 @@
+{
+ "NOTE": "Host-side results on SYNTHETIC data. No ESP32 hardware measurement has been made.",
+ "n_params": 4484,
+ "weights_fp32_bytes": 17936,
+ "weights_int8_bytes_approx": 4484,
+ "tflite_fp32_bytes": 20268,
+ "tflite_int8_bytes": 10744,
+ "int8_ops": [
+  "FULLY_CONNECTED"
+ ],
+ "int8_peak_activation_bytes_estimate": 92,
+ "n_test_windows": 795,
+ "detection_numpy_fp32": {
+  "f1": 0.6464088397790055,
+  "precision": 0.9069767441860465,
+  "recall": 0.5021459227467812,
+  "fpr": 0.021352313167259787,
+  "auc": 0.8910314175308905,
+  "threshold": 0.13887712359428406
+ },
+ "detection_tflite_fp32": {
+  "f1": 0.6464088397790055,
+  "precision": 0.9069767441860465,
+  "recall": 0.5021459227467812,
+  "fpr": 0.021352313167259787,
+  "auc": 0.8910314175308905,
+  "threshold": 0.13887713849544525
+ },
+ "detection_tflite_int8": {
+  "f1": 0.6467391304347826,
+  "precision": 0.8814814814814815,
+  "recall": 0.5107296137339056,
+  "fpr": 0.028469750889679714,
+  "auc": 0.8889160417271242,
+  "threshold": 0.13780228793621063
+ },
+ "int8_vs_fp32_decision_agreement": 0.9924528301886792,
+ "host_tflite_latency_us": {
+  "fp32": 6.091500040383835,
+  "int8": 13.450000096781878
+ },
+ "input_quantization": [
+  0.02155911736190319,
+  -43.0
+ ],
+ "output_quantization": [
+  0.017381221055984497,
+  -41.0
+ ],
+ "golden": {
+  "expected_score_int8": 0.1283881813287735,
+  "expected_score_fp32": 0.12625521421432495
+ }
+}

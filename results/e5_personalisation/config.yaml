@@ -1,0 +1,41 @@
+name: e5_personalisation
+seeds:
+- 0
+- 1
+- 2
+- 3
+- 4
+methods:
+- fedavg
+- fedavg_head_ft
+output_dir: results
+data:
+  n_clients: 10
+  days_per_client: 28
+  step_minutes: 10
+  window: 12
+  stride: 1
+  partition: natural
+  heterogeneity: 1.0
+  iid_scaling: building
+  missing_rate: 0.01
+  anomaly_events_per_test_day: 1.5
+  train_contamination: 0.0
+  split:
+  - 0.6
+  - 0.2
+  - 0.2
+model:
+  hidden: 32
+  latent: 8
+  learning_rate: 0.001
+  batch_size: 64
+federated:
+  rounds: 20
+  local_epochs: 2
+  client_fraction: 1.0
+  checkpoint_every: 5
+  head_ft_epochs: 10
+eval:
+  threshold_quantile: 0.99
+  if_n_estimators: 100

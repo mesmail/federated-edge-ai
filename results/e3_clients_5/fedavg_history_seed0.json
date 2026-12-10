@@ -1,0 +1,102 @@
+[
+ {
+  "round": 1,
+  "mean_client_loss": 0.6230490684509278,
+  "cum_bytes": 179400
+ },
+ {
+  "round": 2,
+  "mean_client_loss": 0.27942987680435183,
+  "cum_bytes": 358800
+ },
+ {
+  "round": 3,
+  "mean_client_loss": 0.17157519459724427,
+  "cum_bytes": 538200
+ },
+ {
+  "round": 4,
+  "mean_client_loss": 0.1426898017525673,
+  "cum_bytes": 717600
+ },
+ {
+  "round": 5,
+  "mean_client_loss": 0.12104441225528717,
+  "cum_bytes": 897000
+ },
+ {
+  "round": 6,
+  "mean_client_loss": 0.10788693577051163,
+  "cum_bytes": 1076400
+ },
+ {
+  "round": 7,
+  "mean_client_loss": 0.10087506175041198,
+  "cum_bytes": 1255800
+ },
+ {
+  "round": 8,
+  "mean_client_loss": 0.09648064151406288,
+  "cum_bytes": 1435200
+ },
+ {
+  "round": 9,
+  "mean_client_loss": 0.093160742521286,
+  "cum_bytes": 1614600
+ },
+ {
+  "round": 10,
+  "mean_client_loss": 0.09070394113659859,
+  "cum_bytes": 1794000
+ },
+ {
+  "round": 11,
+  "mean_client_loss": 0.08875221908092498,
+  "cum_bytes": 1973400
+ },
+ {
+  "round": 12,
+  "mean_client_loss": 0.0871018011122942,
+  "cum_bytes": 2152800
+ },
+ {
+  "round": 13,
+  "mean_client_loss": 0.08576290011405945,
+  "cum_bytes": 2332200
+ },
+ {
+  "round": 14,
+  "mean_client_loss": 0.0845562346279621,
+  "cum_bytes": 2511600
+ },
+ {
+  "round": 15,
+  "mean_client_loss": 0.08348202034831047,
+  "cum_bytes": 2691000
+ },
+ {
+  "round": 16,
+  "mean_client_loss": 0.08252369686961174,
+  "cum_bytes": 2870400
+ },
+ {
+  "round": 17,
+  "mean_client_loss": 0.08154785968363285,
+  "cum_bytes": 3049800
+ },
+ {
+  "round": 18,
+  "mean_client_loss": 0.0803693801164627,
+  "cum_bytes": 3229200
+ },
+ {
+  "round": 19,
+  "mean_client_loss": 0.07906898148357869,
+  "cum_bytes": 3408600
+ },
+ {
+  "round": 20,
+  "mean_client_loss": 0.07787005864083767,
+  "cum_bytes": 3588000
+ }
+]

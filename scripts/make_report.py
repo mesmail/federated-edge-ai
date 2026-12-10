@@ -121,7 +121,8 @@ def main() -> None:
     md += ["## E2 — RQ2: effect of non-IID data", ""]
     parts = []
     for name, label in [("e2_het_00", "natural, h=0.0"), ("e2_het_05", "natural, h=0.5"),
-                        ("e1_main", "natural, h=1.0"), ("e2_iid", "iid (h=1.0 pooled)")]:
+                        ("e1_main", "natural, h=1.0"), ("e2_iid", "iid, per-building scaling"),
+                        ("e2_iid_clientscaling", "iid, per-client scaling*")]:
         d = load(name)
         if d is None:
             md += [f"* `{name}`: PENDING — not executed."]
@@ -134,7 +135,15 @@ def main() -> None:
         e2 = order(e2)
         e2["setting"] = pd.Categorical(e2["setting"], list(dict.fromkeys(e2["setting"])), ordered=True)
         e2 = e2.sort_values(["setting", "method", "seed"])
-        md += ["", table(e2, ["setting", "method"], ["f1", "auc_macro", "fpr", "event_recall"]), ""]
+        md += ["", table(e2, ["setting", "method"], ["f1", "auc_macro", "fpr", "event_recall"]),
+               "\\* Confounded control kept for transparency: windows of 10 buildings are pooled and then "
+               "standardised per client, so between-building scale differences are no longer removed. "
+               "This changes the preprocessing as well as the partition and must not be read as an IID effect.", "",
+               "**Interpretation caveat for both IID rows.** In this system a client *is* a building, and its "
+               "threshold is calibrated on its own validation windows. Under an IID partition each client holds a "
+               "mixture of 10 buildings, so a single per-client threshold must cover all of them; the lower scores of "
+               "*all three* methods in the IID rows reflect this change of the detection task, not federated training. "
+               "The informative RQ2 axis is therefore the heterogeneity level h under the natural partition.", ""]
         # paired gap fedavg - centralized per seed
         piv = e2.pivot_table(index=["setting", "seed"], columns="method", values="f1", observed=True)
         if {"fedavg", "centralized", "local"} <= set(piv.columns):
@@ -154,7 +163,7 @@ def main() -> None:
             sub = e2[e2["method"] == m].groupby("setting", observed=True)["f1"]
             ax.bar(x + (i - 1) * 0.27, sub.mean().reindex(settings), 0.27,
                    yerr=sub.std(ddof=1).reindex(settings), capsize=3, label=m)
-        ax.set_xticks(x, settings, fontsize=8)
+        ax.set_xticks(x, [st.replace(", ", "\n") for st in settings], fontsize=8)
         ax.set_ylabel("F1")
         ax.set_ylim(0, 1)
         ax.set_title("E2 (synthetic): F1 vs data heterogeneity")
@@ -181,6 +190,22 @@ def main() -> None:
                "rounds × n_clients × (2 × 4 × n_params + 8), i.e. linear in n_clients and independent of "
                "local data volume. Centralized bytes are a one-time raw-upload estimate that grows with data "
                "volume per client.", ""]
+        # Derived (arithmetic on measured payload sizes, not a separate experiment).
+        f10 = e3[(e3["method"] == "fedavg") & (e3["n_clients"] == 10)]
+        c10 = e3[(e3["method"] == "centralized") & (e3["n_clients"] == 10)]
+        if len(f10) and len(c10):
+            per_client_fl = f10["comm_total_bytes"].iloc[0] / 10
+            per_client_up = f10["comm_uplink_bytes"].iloc[0] / 10
+            raw_per_day = 144 * 5 * 4  # 10-min cadence, 5 channels, float32
+            md += ["**Break-even analysis (derived from the measured payloads above).** Per client, 20 FedAvg rounds "
+                   f"move {per_client_fl:,.0f} B ({per_client_up:,.0f} B uplink). A node's raw stream at this cadence is "
+                   f"{raw_per_day:,} B/day (FP32). FedAvg therefore uses *less* total bandwidth than a one-time raw upload only "
+                   f"once a training cycle covers more than ≈{per_client_fl / raw_per_day:.0f} days of data "
+                   f"(≈{per_client_up / raw_per_day:.0f} days counting uplink only). At the 16.8 days of training data "
+                   f"used here, FedAvg moved ≈{f10['comm_total_bytes'].iloc[0] / c10['comm_total_bytes'].iloc[0]:.0f}× more bytes "
+                   "than centralizing the raw training data. For low-rate building telemetry, the case for FL here rests on "
+                   "keeping raw data local, not on bandwidth savings, unless rounds, model size or update precision are reduced "
+                   "(e.g. INT8 updates would cut payloads ≈4×).", ""]
         fa = e3[e3["method"] == "fedavg"].groupby("n_clients")["comm_total_bytes"].mean() / 1e6
         ce = e3[e3["method"] == "centralized"].groupby("n_clients")["comm_total_bytes"].mean() / 1e6
         fig, ax = plt.subplots(figsize=(5, 3))
@@ -194,6 +219,33 @@ def main() -> None:
         fig.savefig(FIG / "e3_communication.png", dpi=150)
         plt.close(fig)
         md += ["![E3](figures/e3_communication.png)", ""]
+
+    # ---------------- E5
+    md += ["## E5 — extension: FedAvg + local head-only fine-tuning", ""]
+    e5 = load("e5_personalisation")
+    if e5 is None:
+        md += ["PENDING — not executed.", ""]
+    else:
+        e1l = load("e1_main")
+        both = pd.concat([e5, e1l[e1l["method"] == "local"]]) if e1l is not None else e5
+        both = order(both)
+        md += ["Same data and seeds as E1. After FedAvg, each node fine-tunes only the output layer "
+               f"({int(e5['head_params'].dropna().iloc[0]):,} parameters) for 10 local epochs; the personalised head is never "
+               "uploaded, so communication equals plain FedAvg. `local` rows are copied from E1 for reference.", "",
+               table(both, ["method"], ["f1", "auc_macro", "fpr", "event_recall", "latency_min_mean", "comm_total_bytes"],
+                     {"latency_min_mean": "{:.1f}", "comm_total_bytes": "{:,.0f}"})]
+        piv = both.pivot_table(index="seed", columns="method", values="f1", observed=True)
+        if {"fedavg", "fedavg_head_ft"} <= set(piv.columns):
+            d1 = piv["fedavg_head_ft"] - piv["fedavg"]
+            md += [f"Paired per-seed F1 gain of head fine-tuning over FedAvg: {d1.mean():+.3f} ± {d1.std(ddof=1):.3f} "
+                   f"(positive in {(d1 > 0).sum()}/{len(d1)} seeds)."]
+            if "local" in piv.columns:
+                d2 = piv["fedavg_head_ft"] - piv["local"]
+                md += [f"FedAvg+head-FT minus local: {d2.mean():+.3f} ± {d2.std(ddof=1):.3f}."]
+            md += [""]
+        ft = e5["head_ft_time_s"].dropna()
+        if len(ft):
+            md += [f"Host time for head fine-tuning of all 10 clients: {ft.mean():.2f} ± {ft.std(ddof=1):.2f} s.", ""]
 
     # ---------------- TinyML
     md += ["## E4 — RQ4/RQ5: TinyML export (host-side only)", ""]
