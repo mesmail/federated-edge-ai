@@ -57,3 +57,13 @@ def test_same_seed_same_data():
     np.testing.assert_array_equal(a.clients[1].test.X, b.clients[1].test.X)
     c = build_federated_data(cfg, 6)
     assert not np.array_equal(a.clients[1].test.X, c.clients[1].test.X)
+
+
+def test_iid_building_scaling_standardises_each_building():
+    d = build_federated_data(DataConfig(n_clients=3, days_per_client=7, partition="iid"), seed=0)
+    X = np.concatenate([c.train.X for c in d.clients]).reshape(-1, d.window, d.n_channels)
+    b = np.concatenate([c.train.building for c in d.clients])
+    for k in range(3):
+        m = X[b == k].reshape(-1, d.n_channels).mean(0)
+        np.testing.assert_allclose(m, 0, atol=0.05)  # each building ~zero-mean (window overlap -> approx)
+    assert np.all(d.clients[0].std == 1)

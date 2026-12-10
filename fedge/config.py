@@ -30,6 +30,11 @@ class DataConfig:
     # Scales how far building profiles deviate from a common reference.
     # 0.0 -> all buildings share one profile; 1.0 -> default spread.
     heterogeneity: float = 1.0
+    # For partition="iid": "building" standardises each building's windows with that
+    # building's own train statistics BEFORE pooling (as its device would), so IID vs
+    # natural differ only in client assignment. "client" standardises after pooling
+    # (confounds partition with loss of per-building scaling; kept for transparency).
+    iid_scaling: str = "building"
     missing_rate: float = 0.01  # per-reading dropout probability
     anomaly_events_per_test_day: float = 1.5
     train_contamination: float = 0.0  # anomaly events/day injected in training data
@@ -126,6 +131,8 @@ def validate(cfg: ExperimentConfig) -> None:
     d = cfg.data
     if d.n_clients < 1:
         raise ValueError("data.n_clients must be >= 1")
+    if d.iid_scaling not in {"building", "client"}:
+        raise ValueError("data.iid_scaling must be 'building' or 'client'")
     if d.partition not in {"natural", "iid"}:
         raise ValueError("data.partition must be 'natural' or 'iid'")
     if abs(sum(d.split) - 1.0) > 1e-6 or any(s <= 0 for s in d.split):

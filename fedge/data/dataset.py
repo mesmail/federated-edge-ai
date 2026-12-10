@@ -13,7 +13,9 @@ Pipeline (identical for every method so comparisons are fair):
    ``iid`` pools windows of each split across buildings and deals them out
    uniformly at random.
 6. Standardise each client with statistics from *its own* training windows
-   only, so no cross-client information leaks through preprocessing.
+   only, so no cross-client information leaks through preprocessing. For
+   ``iid`` with ``iid_scaling="building"`` (default) each building's windows
+   are standardised with that building's own statistics before pooling.
 """
 
 from __future__ import annotations
@@ -135,6 +137,15 @@ def build_federated_data(cfg: DataConfig, seed: int) -> FederatedData:
     ]
     raws = [_raw_splits(s, bounds, cfg.window, cfg.stride) for s in buildings]
 
+    building_scaled = cfg.partition == "iid" and cfg.iid_scaling == "building"
+    if building_scaled:
+        scaled = []
+        for raw in raws:
+            flat = raw["train"][0].reshape(-1, raw["train"][0].shape[-1])
+            mu, sd = flat.mean(axis=0), np.maximum(flat.std(axis=0), 1e-3)
+            scaled.append({k: ((v[0] - mu) / sd,) + tuple(v[1:]) for k, v in raw.items()})
+        raws = scaled
+
     if cfg.partition == "iid":
         pooled = {}
         for name in ("train", "val", "test"):
@@ -149,8 +160,11 @@ def build_federated_data(cfg: DataConfig, seed: int) -> FederatedData:
     for k, raw in enumerate(raws):
         Xtr = raw["train"][0]
         flat = Xtr.reshape(-1, Xtr.shape[-1])
-        mean = flat.mean(axis=0)
-        std = np.maximum(flat.std(axis=0), 1e-3)
+        if building_scaled:  # already standardised per building upstream
+            mean, std = np.zeros(flat.shape[1], np.float32), np.ones(flat.shape[1], np.float32)
+        else:
+            mean = flat.mean(axis=0)
+            std = np.maximum(flat.std(axis=0), 1e-3)
         sp = _standardise(raw, mean, std)
         clients.append(ClientData(k, sp["train"], sp["val"], sp["test"], mean.astype(np.float32),
                                   std.astype(np.float32)))

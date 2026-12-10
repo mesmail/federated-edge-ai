@@ -1,0 +1,5 @@
+# E2 / RQ2 (confounded control, kept for transparency): IID pooled, standardised per CLIENT after pooling.
+name: e2_iid_clientscaling
+seeds: [0, 1, 2, 3, 4]
+methods: [local, centralized, fedavg]
+data: {n_clients: 10, partition: iid, heterogeneity: 1.0, iid_scaling: client}
