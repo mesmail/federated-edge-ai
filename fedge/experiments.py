@@ -34,6 +34,7 @@ from fedge.eval.metrics import binary_metrics, event_detection, safe_auc, thresh
 from fedge.fl.fedavg import FedAvgClient, run_fedavg, serialize_weights
 from fedge.logging_utils import get_logger, log_event, setup_logging
 from fedge.models.autoencoder import AETrainer, Weights, count_params, reconstruction_error
+from fedge.models.head import finetune_head, head_param_count
 from fedge.models.iforest import (BYTES_PER_NODE_ESTIMATE, fit_iforest, iforest_node_count,
                                   iforest_score)
 
@@ -136,6 +137,25 @@ def run_seed(cfg: ExperimentConfig, seed: int, run_dir: Path) -> list[dict]:
                    host_infer_ms=_host_latency_ms(lambda x: reconstruction_error(res.weights, x), x1),
                    **_ae_model_fields(res.weights))
 
+        elif method == "fedavg_head_ft":
+            # FedAvg global model, then each node fine-tunes ONLY its output layer locally.
+            # The personalised head is not uploaded: communication equals plain FedAvg.
+            clients = [FedAvgClient(c, trainer) for c in data.clients]
+            res = run_fedavg(clients, init, cfg.federated.rounds, cfg.federated.local_epochs,
+                             cfg.federated.client_fraction, np.random.default_rng(seed + 10_000))
+            t1 = time.perf_counter()
+            pers = {c.client_id: finetune_head(res.weights, c.train.X, cfg.federated.head_ft_epochs,
+                                               m.learning_rate, m.batch_size, seed + c.client_id)
+                    for c in data.clients}
+            ft_time = time.perf_counter() - t1
+            tt = time.perf_counter() - t0
+            met = evaluate(data, cfg, lambda c, X: reconstruction_error(pers[c.client_id], X))
+            record(method, met, train_time_s=tt, head_ft_time_s=ft_time,
+                   head_params=head_param_count(res.weights), comm_total_bytes=res.total_bytes,
+                   comm_uplink_bytes=res.uplink_bytes, comm_downlink_bytes=res.downlink_bytes,
+                   host_infer_ms=_host_latency_ms(lambda x: reconstruction_error(res.weights, x), x1),
+                   **_ae_model_fields(res.weights))
+
         elif method == "iforest_local":
             models = {c.client_id: fit_iforest(c.train.X, cfg.eval.if_n_estimators, seed)
                       for c in data.clients}
@@ -204,17 +224,29 @@ def to_markdown(summary: pd.DataFrame, by: list[str]) -> str:
     return "\n".join(lines) + "\n"
 
 
-def run_experiment(cfg: ExperimentConfig) -> pd.DataFrame:
+def run_experiment(cfg: ExperimentConfig, resume: bool = True) -> pd.DataFrame:
+    """Run all seeds; with ``resume`` skip seeds already complete in runs.csv."""
     run_dir = Path(cfg.output_dir) / cfg.name
     run_dir.mkdir(parents=True, exist_ok=True)
     (run_dir / "config.yaml").write_text(yaml.safe_dump(cfg.to_dict(), sort_keys=False))
     (run_dir / "environment.json").write_text(json.dumps(environment_info(), indent=1))
-    rows = []
+    rows: list[dict] = []
+    done: set[int] = set()
+    prev = run_dir / "runs.csv"
+    if resume and prev.exists():
+        old = pd.read_csv(prev)
+        old = old[old["seed"].isin(cfg.seeds)]
+        complete = old.groupby("seed")["method"].apply(set)
+        done = {int(s) for s, ms in complete.items() if set(cfg.methods) <= ms}
+        rows = old[old["seed"].isin(done)].to_dict("records")
     for seed in cfg.seeds:
+        if seed in done:
+            log_event(log, "seed_skipped_resume", experiment=cfg.name, seed=seed)
+            continue
         log_event(log, "seed_start", experiment=cfg.name, seed=seed)
         rows += run_seed(cfg, seed, run_dir)
         pd.DataFrame(rows).to_csv(run_dir / "runs.csv", index=False)  # incremental save
-    df = pd.DataFrame(rows)
+    df = pd.DataFrame(rows).sort_values(["seed"], kind="stable")
     summ = summarise(df, ["method"])
     summ.to_csv(run_dir / "summary.csv", index=False)
     (run_dir / "summary.md").write_text(
@@ -229,6 +261,7 @@ def main(argv: list[str] | None = None) -> None:
     ap.add_argument("--seeds", type=int, nargs="*")
     ap.add_argument("--name")
     ap.add_argument("--log-level", default="INFO")
+    ap.add_argument("--no-resume", action="store_true", help="recompute seeds already in runs.csv")
     args = ap.parse_args(argv)
     setup_logging(args.log_level)
     cfg = load_config(args.config)
@@ -236,7 +269,7 @@ def main(argv: list[str] | None = None) -> None:
         cfg.seeds = args.seeds
     if args.name:
         cfg.name = args.name
-    run_experiment(cfg)
+    run_experiment(cfg, resume=not args.no_resume)
 
 
 if __name__ == "__main__":
