@@ -1,4 +1,4 @@
-# e2_iid
+# e2_iid_clientscaling (renamed from e2_iid; iid_scaling=client)
 
 SYNTHETIC DATA. Mean ± sample std over seeds [0, 1, 2, 3, 4].
 
