@@ -1,0 +1,9 @@
+__pycache__/
+*.pyc
+.pytest_cache/
+.venv/
+artifacts/
+results/*/checkpoints/
+firmware/esp32/.pio/
+*.egg-info/
+.DS_Store

@@ -1,0 +1,13 @@
+[project]
+name = "fedge"
+version = "0.2.0"
+description = "Federated TinyML for smart-building anomaly detection (research prototype)"
+requires-python = ">=3.10"
+readme = "README.md"
+
+[tool.setuptools.packages.find]
+include = ["fedge*"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+filterwarnings = ["ignore::DeprecationWarning"]

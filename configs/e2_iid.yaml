@@ -1,0 +1,5 @@
+# E2 / RQ2: IID reference - heterogeneous buildings, windows pooled and dealt uniformly.
+name: e2_iid
+seeds: [0, 1, 2, 3, 4]
+methods: [local, centralized, fedavg]
+data: {n_clients: 10, partition: iid, heterogeneity: 1.0}

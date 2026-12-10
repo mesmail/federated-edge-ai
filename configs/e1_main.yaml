@@ -1,0 +1,10 @@
+# E1 / RQ1: local vs centralized vs FedAvg AE vs Isolation Forest.
+# 10 clients, one synthetic building each (natural non-IID), 5 seeds.
+name: e1_main
+seeds: [0, 1, 2, 3, 4]
+methods: [local, centralized, fedavg, iforest_local, iforest_central]
+output_dir: results
+data: {n_clients: 10, days_per_client: 28, partition: natural, heterogeneity: 1.0}
+model: {hidden: 32, latent: 8, learning_rate: 0.001, batch_size: 64}
+federated: {rounds: 20, local_epochs: 2, client_fraction: 1.0}
+eval: {threshold_quantile: 0.99}

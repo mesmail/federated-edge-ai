@@ -1,0 +1,5 @@
+# E3 / RQ3: communication cost and accuracy vs number of clients (n=40).
+name: e3_clients_40
+seeds: [0, 1, 2]
+methods: [centralized, fedavg]
+data: {n_clients: 40, partition: natural, heterogeneity: 1.0}
