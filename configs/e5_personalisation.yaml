@@ -1,0 +1,7 @@
+# E5 (extension): FedAvg + local head-only fine-tuning vs plain FedAvg and local.
+# Same data/seeds as E1. Head = output layer (1,980 params), never uploaded.
+name: e5_personalisation
+seeds: [0, 1, 2, 3, 4]
+methods: [fedavg, fedavg_head_ft]
+data: {n_clients: 10, partition: natural, heterogeneity: 1.0}
+federated: {rounds: 20, local_epochs: 2, head_ft_epochs: 10}

@@ -52,6 +52,7 @@ class FederatedConfig:
     local_epochs: int = 2
     client_fraction: float = 1.0  # fraction of clients sampled per round
     checkpoint_every: int = 5
+    head_ft_epochs: int = 10  # local head-only fine-tuning epochs for "fedavg_head_ft"
 
 
 @dataclass
@@ -137,7 +138,7 @@ def validate(cfg: ExperimentConfig) -> None:
         raise ValueError("federated.client_fraction must be in (0, 1]")
     if not 0.5 < cfg.eval.threshold_quantile < 1:
         raise ValueError("eval.threshold_quantile must be in (0.5, 1)")
-    allowed = {"local", "centralized", "fedavg", "iforest_local", "iforest_central"}
+    allowed = {"local", "centralized", "fedavg", "fedavg_head_ft", "iforest_local", "iforest_central"}
     bad = set(cfg.methods) - allowed
     if bad:
         raise ValueError(f"Unknown methods: {sorted(bad)}")
